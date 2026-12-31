@@ -15,6 +15,8 @@ app.add_middleware(
 
 GEMINI_API_KEY = (os.getenv("GEMINI_API_KEY") or "").strip()
 
+MODELS = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"]
+
 class ChatRequest(BaseModel):
     message: str
 
@@ -26,20 +28,22 @@ def home():
 async def chat(req: ChatRequest):
     if not GEMINI_API_KEY:
         return {"reply": "Bhai, server par Gemini key hi nahi mili. Render me Environment check karo."}
-    url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent"
     payload = {
         "system_instruction": {
             "parts": [{"text": "Tum JARVIS ho, ek smart voice assistant. User Hinglish me baat kare toh Hinglish me hi jawab do. Jawab chhota rakho, 2-3 line, kyunki jawab awaaz me sunaya jayega."}]
         },
         "contents": [{"parts": [{"text": req.message}]}],
     }
-    try:
-        async with httpx.AsyncClient(timeout=60) as client:
-            res = await client.post(url, json=payload, headers={"x-goog-api-key": GEMINI_API_KEY})
-        data = res.json()
-        if "candidates" not in data:
-            return {"reply": "Gemini ne error diya: " + str(data)[:300]}
-        reply = data["candidates"][0]["content"]["parts"][0]["text"]
-        return {"reply": reply}
-    except Exception as e:
-                return {"reply": "Python me error aaya: " + repr(e)} 
+    last_error = ""
+    async with httpx.AsyncClient(timeout=60) as client:
+        for model in MODELS:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+            try:
+                res = await client.post(url, json=payload, headers={"x-goog-api-key": GEMINI_API_KEY})
+                data = res.json()
+                if "candidates" in data:
+                    return {"reply": data["candidates"][0]["content"]["parts"][0]["text"]}
+                last_error = str(data)[:300]
+            except Exception as e:
+                last_error = repr(e)
+    return {"reply": "Sir, teeno model abhi busy hain. Ek minute baad phir try kijiye. Error: " + last_error}
