@@ -42,4 +42,4 @@ async def chat(req: ChatRequest):
         reply = data["candidates"][0]["content"]["parts"][0]["text"]
         return {"reply": reply}
     except Exception as e:
-        return {"reply": "Python me error aaya: " + str(e)} 
+                return {"reply": "Python me error aaya: " + repr(e)} 
