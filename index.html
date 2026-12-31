@@ -6,19 +6,71 @@
 <style>
   body { margin:0; min-height:100vh; background:#020617; color:white;
     display:flex; flex-direction:column; align-items:center;
-    justify-content:center; gap:30px; font-family:sans-serif; }
-  .core { width:220px; height:220px; border-radius:50%; cursor:pointer;
+    justify-content:center; gap:24px; font-family:sans-serif; padding:20px; }
+  .core { width:200px; height:200px; border-radius:50%; cursor:pointer;
     background:radial-gradient(circle,#e0f2fe 0%,#38bdf8 35%,#0369a1 65%,transparent 72%);
     box-shadow:0 0 60px #38bdf8, 0 0 140px #0284c7;
     animation:pulse 2s ease-in-out infinite; }
   @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.08)} }
   h1 { letter-spacing:8px; margin:0; }
-  #status { color:#38bdf8; }
+  #status { color:#38bdf8; text-align:center; }
+  #reply { text-align:center; max-width:500px; line-height:1.6; }
+  input { width:90%; max-width:400px; padding:12px; border-radius:20px;
+    border:1px solid #38bdf8; background:#0f172a; color:white; }
 </style>
 </head>
 <body>
-  <div class="core" onclick="document.getElementById('status').innerText='Sun raha hoon...'"></div>
+  <div class="core" id="core"></div>
   <h1>JARVIS</h1>
-  <p id="status">Jarvis ready hai, circle par click karo</p>
+  <p id="status">Circle par click karke bolo</p>
+  <p id="reply"></p>
+  <input id="text" placeholder="Ya yahan type karke Enter dabao">
+
+<script>
+const BACKEND = "https://jarvis-bplo.onrender.com";
+const statusEl = document.getElementById("status");
+const replyEl = document.getElementById("reply");
+
+async function askJarvis(message) {
+  statusEl.innerText = "Soch raha hoon... pehli baar 1 minute lag sakta hai";
+  try {
+    const res = await fetch(BACKEND + "/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: message })
+    });
+    const data = await res.json();
+    replyEl.innerText = data.reply;
+    statusEl.innerText = "Circle par click karke bolo";
+    const voice = new SpeechSynthesisUtterance(data.reply);
+    voice.lang = "hi-IN";
+    speechSynthesis.speak(voice);
+  } catch (e) {
+    statusEl.innerText = "Backend se connection nahi hua, dobara try karo";
+  }
+}
+
+document.getElementById("core").onclick = () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { statusEl.innerText = "Is browser me mic nahi chalega, neeche type karo"; return; }
+  const rec = new SR();
+  rec.lang = "hi-IN";
+  statusEl.innerText = "Sun raha hoon, bolo...";
+  rec.onresult = (e) => {
+    const said = e.results[0][0].transcript;
+    replyEl.innerText = "Tumne bola: " + said;
+    askJarvis(said);
+  };
+  rec.onerror = () => statusEl.innerText = "Awaaz samajh nahi aayi, dobara bolo";
+  rec.start();
+};
+
+document.getElementById("text").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && e.target.value.trim()) {
+    askJarvis(e.target.value.trim());
+    e.target.value = "";
+  }
+});
+</script>
 </body>
 </html>
