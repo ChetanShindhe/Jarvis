@@ -15,7 +15,7 @@ app.add_middleware(
 
 GEMINI_API_KEY = (os.getenv("GEMINI_API_KEY") or "").strip()
 
-MODELS = ["gemini-flash-latest", "gemini-2.5-flash", "gemini-2.5-flash-lite"]
+MODELS = ["gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-3.5-flash"]
 
 class ChatRequest(BaseModel):
     message: str
