@@ -17,6 +17,8 @@
   #reply { text-align:center; max-width:500px; line-height:1.6; }
   input { width:90%; max-width:400px; padding:12px; border-radius:20px;
     border:1px solid #38bdf8; background:#0f172a; color:white; }
+  button { padding:10px 22px; border-radius:20px; border:none;
+    background:#0284c7; color:white; font-size:16px; cursor:pointer; }
 </style>
 </head>
 <body>
@@ -24,12 +26,34 @@
   <h1>JARVIS</h1>
   <p id="status">Circle par click karke bolo</p>
   <p id="reply"></p>
+  <button id="testVoice">🔊 Awaaz test karo</button>
   <input id="text" placeholder="Ya yahan type karke Enter dabao">
 
 <script>
 const BACKEND = "https://jarvis-bplo.onrender.com";
 const statusEl = document.getElementById("status");
 const replyEl = document.getElementById("reply");
+
+function speak(text) {
+  speechSynthesis.cancel();
+  const clean = text.replace(/[*#_`]/g, "");
+  const voice = new SpeechSynthesisUtterance(clean);
+  const voices = speechSynthesis.getVoices();
+  const hindi = voices.find(v => v.lang.startsWith("hi"))
+             || voices.find(v => v.lang === "en-IN")
+             || voices[0];
+  if (hindi) voice.voice = hindi;
+  voice.lang = hindi ? hindi.lang : "hi-IN";
+  voice.rate = 1;
+  speechSynthesis.resume();
+  speechSynthesis.speak(voice);
+}
+speechSynthesis.getVoices();
+speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
+
+document.getElementById("testVoice").onclick = () => {
+  speak("Hello sir, main Jarvis hoon. Meri awaaz aa rahi hai kya?");
+};
 
 async function askJarvis(message) {
   statusEl.innerText = "Soch raha hoon... pehli baar 1 minute lag sakta hai";
@@ -42,9 +66,7 @@ async function askJarvis(message) {
     const data = await res.json();
     replyEl.innerText = data.reply;
     statusEl.innerText = "Circle par click karke bolo";
-    const voice = new SpeechSynthesisUtterance(data.reply);
-    voice.lang = "hi-IN";
-    speechSynthesis.speak(voice);
+    speak(data.reply);
   } catch (e) {
     statusEl.innerText = "Backend se connection nahi hua, dobara try karo";
   }
